@@ -18,15 +18,15 @@ urllib3.disable_warnings(InsecureRequestWarning)
 class NOMADAPIClient:
     """Client for NOMAD API operations."""
     
-    def __init__(self, url_base, headers):
+    def __init__(self, api_url, headers):
         """Initialize the API client.
-        
+
         Args:
-            url_base: Base URL for NOMAD (e.g., 'http://localhost:8000')
+            api_url: Full NOMAD API v1 URL
+                (e.g., 'http://localhost:8000/nomad-oasis/api/v1')
             headers: Headers dict with Authorization bearer token
         """
-        self.url_base = url_base
-        self.url = f'{url_base}/nomad-oasis/api/v1'
+        self.url = api_url.rstrip('/')
         self.headers = headers
     
     def get(self, path, params=None):
