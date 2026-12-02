@@ -8,7 +8,7 @@ Includes:
 
 # ===== UI COMPONENTS =====
 
-# Dashboard layout configuration
+# Dashboard layout configuration (max width; dashboards shrink to 100% on smaller screens)
 DASHBOARD_WIDTH = '2300px'
 
 # Spinner HTML for async operation feedback
