@@ -131,6 +131,19 @@ class NOMADAPIClient:
             or metadata.get('entry_type') == schema['entry_type']
         )
     
+    def get_names_by_m_def(self, m_def):
+        """Return sorted unique `data.name` values of all visible entries of one schema."""
+        entries = self.iter_archive_query(
+            {'section_defs.definition_qualified_name': m_def},
+            required={'data': {'m_def': '*', 'name': '*'}},
+        )
+        names = {
+            e.get('archive', {}).get('data', {}).get('name')
+            for e in entries
+            if e.get('archive', {}).get('data', {}).get('m_def') == m_def
+        }
+        return sorted(n for n in names if n)
+
     def get_existing_samples(self, upload_id, schema, sort_key='name'):
         """Get existing samples of a given schema from an upload."""
         if not upload_id:
@@ -374,7 +387,8 @@ def resolve_name_to_reference(api_client, sample_name, schema_m_def, upload_id=N
     try:
         # Try specified upload first
         if upload_id:
-            entries = api_client.iter_archive_query({'upload_id': upload_id})
+            entries = api_client.iter_archive_query(
+                {'upload_id': upload_id, 'section_defs.definition_qualified_name': schema_m_def})
             matching = [
                 e for e in entries
                 if (e.get('archive', {}).get('data', {}).get('m_def') == schema_m_def
@@ -386,7 +400,8 @@ def resolve_name_to_reference(api_client, sample_name, schema_m_def, upload_id=N
                 return reference
         
         # Search all uploads if not found or not specified
-        all_entries = api_client.iter_archive_query({})
+        all_entries = api_client.iter_archive_query(
+            {'section_defs.definition_qualified_name': schema_m_def})
         matching = [
             e for e in all_entries
             if (e.get('archive', {}).get('data', {}).get('m_def') == schema_m_def
