@@ -24,6 +24,7 @@ from .api_calls import (
     wait_for_sample_ids,
     resolve_name_to_reference,
     resolve_reference_to_name,
+    resolve_reference_to_label,
 )
 
 # Re-export from help_functions (generic helper functions)
@@ -57,6 +58,7 @@ __all__ = [
     'wait_for_sample_ids',
     'resolve_name_to_reference',
     'resolve_reference_to_name',
+    'resolve_reference_to_label',
     # Grid & validation
     'extract_grid_frame',
     'validate_row',

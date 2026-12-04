@@ -144,6 +144,30 @@ class NOMADAPIClient:
         }
         return sorted(n for n in names if n)
 
+    def get_reference_options_by_m_def(self, m_def):
+        """Return {'name [lab_id]': reference} for all visible entries of one schema.
+
+        Unlike `get_names_by_m_def`, entries sharing the same name stay distinguishable.
+        Falls back to the entry_id when an entry has no lab_id.
+        """
+        entries = self.iter_archive_query(
+            {'section_defs.definition_qualified_name': m_def},
+            required={'data': {'m_def': '*', 'name': '*', 'lab_id': '*'}},
+        )
+        options = {}
+        for e in entries:
+            data = e.get('archive', {}).get('data', {})
+            name = data.get('name')
+            entry_id = e.get('entry_id')
+            upload_id = e.get('upload_id')
+            if data.get('m_def') != m_def or not name or not entry_id or not upload_id:
+                continue
+            label = f"{name} [{data.get('lab_id') or entry_id}]"
+            if label in options:
+                label = f'{name} [{entry_id}]'
+            options[label] = f'../uploads/{upload_id}/archive/{entry_id}#/data'
+        return dict(sorted(options.items()))
+
     def get_existing_samples(self, upload_id, schema, sort_key='name'):
         """Get existing samples of a given schema from an upload."""
         if not upload_id:
@@ -363,6 +387,30 @@ def resolve_reference_to_name(api_client, reference_str):
     
     except Exception:
         return None, None
+
+
+def resolve_reference_to_label(api_client, reference_str):
+    """
+    Turn a NOMAD reference into the dropdown label 'name [lab_id]'.
+
+    Falls back to 'name [entry_id]' without lab_id, and to the raw reference if the entry is not found.
+    """
+    if not reference_str:
+        return None
+    entry_id = str(reference_str).split('/archive/')[-1].split('#')[0]
+    if '/archive/' not in str(reference_str) or not entry_id:
+        return str(reference_str)
+    try:
+        entries = api_client.iter_archive_query({'entry_id': entry_id})
+    except Exception:
+        return str(reference_str)
+    if not entries:
+        return str(reference_str)
+    data = entries[0].get('archive', {}).get('data', {})
+    name = data.get('name')
+    if not name:
+        return str(reference_str)
+    return f"{name} [{data.get('lab_id') or entry_id}]"
 
 
 def resolve_name_to_reference(api_client, sample_name, schema_m_def, upload_id=None):
